@@ -148,6 +148,8 @@ var catalog = []CatApp{
 	{"Speedtest", "Ookla.Speedtest.Desktop", "network", "speedtest", "#141526", "Test your internet speed.", "Test je internetsnelheid."},
 	// programmeren
 	{"Visual Studio 2026", "Microsoft.VisualStudio.Community", "dev", "", "#865FC5", "Microsoft's full IDE for C#, C++ and .NET.", "De volledige IDE van Microsoft voor C#, C++ en .NET."},
+	{"IntelliJ IDEA Community", "JetBrains.IntelliJIDEA.Community", "dev", "intellijidea", "#FE315D", "Free Java and Kotlin IDE from JetBrains. Great for Minecraft mods.", "Gratis Java- en Kotlin-IDE van JetBrains. Top voor Minecraft-mods."},
+	{"IntelliJ IDEA Ultimate", "JetBrains.IntelliJIDEA.Ultimate", "dev", "intellijidea", "#7B5CFF", "The full IntelliJ with web and database tools (paid, 30-day trial).", "De volledige IntelliJ met web- en databasetools (betaald, 30 dagen gratis proberen)."},
 	{"VS Code", "Microsoft.VisualStudioCode", "dev", "visualstudiocode", "#007ACC", "Write code.", "Code schrijven."},
 	{"Git", "Git.Git", "dev", "git", "#F03C2E", "Version control for code.", "Versiebeheer voor code."},
 	{"Windows Terminal", "Microsoft.WindowsTerminal", "dev", "windowsterminal", "#4D4D4D", "The modern command prompt.", "De moderne opdrachtprompt."},

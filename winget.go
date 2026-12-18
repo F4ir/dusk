@@ -85,6 +85,8 @@ func isSource(s string) bool {
 
 // Namen zoals ze in "Programma's" staan, als die anders zijn dan App.Name.
 var arpNames = map[string][]string{
+	"JetBrains.IntelliJIDEA.Community":     {"IntelliJ IDEA Community Edition"},
+	"JetBrains.IntelliJIDEA.Ultimate":      {"IntelliJ IDEA Ultimate Edition"},
 	"Ubiquiti.IdentityDesktop.Endpoint":    {"Identity Desktop", "UniFi Identity Endpoint", "UniFi Identity"},
 	"Mozilla.Firefox":                      {"Mozilla Firefox"},
 	"EpicGames.EpicGamesLauncher":          {"Epic Games Launcher"},
