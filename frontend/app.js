@@ -34,6 +34,7 @@ const P = {
 const ic = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>`;
 const MOON = '<svg viewBox="0 0 24 24"><defs><linearGradient id="mg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c084fc"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs><path fill="url(#mg2)" d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1Z"/><circle cx="17" cy="5" r=".9" fill="#fff"/><circle cx="20.5" cy="8.5" r=".6" fill="#fff" opacity=".7"/></svg>';
 
+P.copy = '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>';
 P.laptop = '<rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 19h20"/>';
 P.desktop = '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>';
 P.battery = '<rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2M6 10v4M10 10v4"/>';
@@ -61,7 +62,7 @@ const S = {
   hw: null, hwErr: null, drv: null, drvScanning: false, drvErr: null, drvSel: new Set(), drvProg: {},
   busy: false, feed: [], failed: new Set(), twOpen: new Set(), showIgnored: false,
   drvChecking: false, drvStat: null, rpProg: {}, pv: null, pvOpen: new Set(), ctx: null, upd: null, updPct: null, gpuProg: {}, oemToolProg: {}, oemSel: new Set(), oemProg: {}, st: null, junk: null, junkSel: new Set(['temp', 'shader', 'browser', 'discord', 'crash', 'wintemp', 'wucache']), junkBusy: false,
-  set: Object.assign({ bg: 'schemering', intro: true, calm: false, lang: 'en', ignored: [] }, JSON.parse(localStorage.getItem('dusk') || '{}')),
+  set: Object.assign({ bg: 'schemering', intro: true, calm: false, lang: 'en', ignored: [], wol: [] }, JSON.parse(localStorage.getItem('dusk') || '{}')),
 };
 const save = () => localStorage.setItem('dusk', JSON.stringify(S.set));
 LANG = S.set.lang;
@@ -70,7 +71,7 @@ const PAGES = [
   { id: 'home', icon: 'home' },
   { id: 'apps', icon: 'apps', group: 'software' }, { id: 'startup', icon: 'rocket', group: 'software' }, { id: 'clean', icon: 'clean', group: 'software' },
   { id: 'tweaks', icon: 'tweaks', group: 'system' }, { id: 'privacy', icon: 'eyeoff', group: 'system' },
-  { id: 'hardware', icon: 'chip', group: 'system' }, { id: 'repair', icon: 'wrench', group: 'system' },
+  { id: 'hardware', icon: 'chip', group: 'system' }, { id: 'network', icon: 'globe', group: 'system' }, { id: 'repair', icon: 'wrench', group: 'system' },
   { id: 'settings', icon: 'settings', bottom: true },
 ];
 const CATS = ['all', 'popular', 'installed', 'updates', 'oem', 'browser', 'chat', 'ai', 'games', 'gear', 'media', 'tools', 'system', 'network', 'dev', 'runtime'];
@@ -248,10 +249,11 @@ function goPage(page) {
   if (page === 'clean' && !S.junk) scanJunk();
   if (page === 'clean' && !S.ctx) loadCtx();
   if (page === 'privacy') loadPrivacy();
+  if (page === 'network') loadNetwork();
 }
 
 function render() {
-  ({ home: renderHome, apps: renderApps, tweaks: renderTweaks, startup: renderStartup, hardware: renderHardware, clean: renderClean, settings: renderSettings, privacy: renderPrivacy, repair: renderRepair })[S.page]();
+  ({ home: renderHome, apps: renderApps, tweaks: renderTweaks, startup: renderStartup, hardware: renderHardware, clean: renderClean, settings: renderSettings, privacy: renderPrivacy, repair: renderRepair, network: renderNetwork })[S.page]();
   renderSel();
 }
 
@@ -341,7 +343,10 @@ function appCard(a) {
   const sel = S.sel.has(a.ID);
   let status, btn = '', dot = '';
   if (!S.appsLoaded) status = '<span class="skel" style="width:90px;height:16px"></span>';
-  else if (!a.Installed) {
+  else if (!a.Installed && a.Web) {
+    status = `<span class="st-txt">${t('not_installed')}</span>`;
+    btn = `<button class="btn sm" data-act="web" data-url="${esc(a.Web)}" title="${esc(a.Web)}">${ic('ext')}${t('download_page')}</button>`;
+  } else if (!a.Installed) {
     status = `<span class="st-txt">${t('not_installed')}</span>`;
     btn = `<button class="btn sm" data-act="one" data-id="${esc(a.ID)}">${ic('down')}${t('install')}</button>`;
   } else if (a.Available) {
@@ -1024,6 +1029,120 @@ const REPAIRS = [
   { id: 'store', icon: 'pkg' },
 ];
 
+// ---------- netwerk: Wake-on-LAN ----------
+const NW = { pc: null, pcErr: null, found: null, scanning: false, online: {}, waking: {}, form: { name: '', mac: '', ip: '' } };
+
+async function loadNetwork(force) {
+  if (NW.pc && !force) return;
+  try { NW.pc = await API().ThisPC(); NW.pcErr = null; } catch (e) { NW.pcErr = String(e); }
+  if (S.page === 'network') renderNetwork();
+  pingSaved();
+}
+
+async function pingSaved() {
+  const ips = (S.set.wol || []).map(d => d.ip).filter(Boolean);
+  if (!ips.length) return;
+  try { Object.assign(NW.online, await API().PingAll(ips) || {}); } catch { }
+  if (S.page === 'network') renderNetwork();
+}
+
+async function scanNetwork() {
+  if (NW.scanning) return;
+  NW.scanning = true; renderNetwork();
+  try { NW.found = await API().NetDevices() || []; } catch (e) { toast(t('error', e), 'bad'); }
+  NW.scanning = false;
+  if (S.page === 'network') renderNetwork();
+}
+
+async function wakeDev(d) {
+  const mac = await API().FormatMAC(d.mac);
+  if (!mac) return toast(t('nw_badmac'), 'bad');
+  try { await API().Wake(mac, d.ip || ''); } catch (e) { return toast(t('error', e), 'bad'); }
+  toast(t('nw_sent', d.name || mac), 'ok');
+  if (!d.ip) return;
+  NW.waking[d.ip] = Date.now();
+  renderNetwork();
+  // twee minuten kijken of hij aangaat
+  const t0 = Date.now();
+  const tick = async () => {
+    const r = await API().PingAll([d.ip]).catch(() => ({}));
+    if (r && r[d.ip]) { NW.online[d.ip] = true; delete NW.waking[d.ip]; toast(t('nw_awake', d.name || d.ip), 'ok'); if (S.page === 'network') renderNetwork(); return; }
+    if (Date.now() - t0 < 120000) return setTimeout(tick, 5000);
+    delete NW.waking[d.ip]; toast(t('nw_noanswer', d.name || d.ip), 'bad'); if (S.page === 'network') renderNetwork();
+  };
+  setTimeout(tick, 4000);
+}
+
+async function saveDev(d) {
+  const mac = await API().FormatMAC(d.mac);
+  if (!mac) return toast(t('nw_badmac'), 'bad');
+  const list = S.set.wol || [];
+  const i = list.findIndex(x => x.mac === mac);
+  const item = { name: (d.name || '').trim() || mac, mac, ip: (d.ip || '').trim() };
+  if (i >= 0) list[i] = item; else list.push(item);
+  S.set.wol = list; save();
+  toast(t('nw_saved', item.name), 'ok');
+  NW.form = { name: '', mac: '', ip: '' };
+  renderNetwork(); pingSaved();
+}
+
+function copyText(txt) {
+  try { navigator.clipboard.writeText(txt).then(() => toast(t('nw_copied'), 'ok')).catch(() => toast(txt)); } catch { toast(txt); }
+}
+
+function renderNetwork() {
+  const pg = $('#p-network');
+  const keep = pg.querySelector('#nwName') ? { name: $('#nwName').value, mac: $('#nwMac').value, ip: $('#nwIp').value } : null;
+  if (keep) NW.form = keep;
+  const admin = S.sys && S.sys.Admin;
+  const pc = NW.pc;
+  const wolTw = (S.tweaks || []).find(x => x.ID === 'wol');
+  const wired = pc ? (pc.Adapters || []).filter(a => a.Wired) : [];
+  const adapters = pc ? (pc.Adapters || []).map(a => {
+    const on = /enabled/i.test(a.WoL) && a.Armed, nos = /unsupported/i.test(a.WoL) || !a.Wired;
+    return `<div class="nw-ad"><div class="nw-ic">${ic(a.Wired ? 'globe' : 'zap')}</div>
+      <div class="tx"><b>${esc(a.Name)}</b><span>${esc(a.Desc)}</span>
+        <div class="nw-facts"><span>${t('nw_ip')} <code>${esc(a.IP || '-')}</code></span><span>${t('nw_mac')} <code>${esc(a.MAC)}</code>
+          <button class="btn ghost sm icon" data-act="nwcopy" data-v="${esc(a.MAC)}" title="${t('nw_copy')}">${ic('copy')}</button></span></div></div>
+      ${nos ? `<span class="pill">${a.Wired ? t('nw_unsup') : t('nw_wifi')}</span>` : on ? `<span class="pill ok"><i></i>${t('nw_wol_on')}</span>` : `<span class="pill upd"><i></i>${t('nw_wol_off')}</span>`}</div>`;
+  }).join('') : `<div class="nw-empty">${NW.pcErr ? esc(NW.pcErr) : '<span class="skel" style="width:220px"></span>'}</div>`;
+  const wolOn = wolTw && wolTw.On;
+  const saved = S.set.wol || [];
+  const savedHtml = saved.length ? saved.map((d, i) => {
+    const st = NW.waking[d.ip] ? `<span class="pill pink"><i></i>${t('nw_waking')}</span>` : d.ip ? (NW.online[d.ip] ? `<span class="pill ok"><i></i>${t('nw_on')}</span>` : NW.online[d.ip] === false ? `<span class="pill"><i></i>${t('nw_off')}</span>` : '') : '';
+    return `<div class="nw-dev"><div class="nw-ic">${ic('desktop')}</div>
+      <div class="tx"><b>${esc(d.name)}</b><span><code>${esc(d.mac)}</code>${d.ip ? ` · <code>${esc(d.ip)}</code>` : ''}</span></div>
+      ${st}<button class="btn primary sm" data-act="nwwake" data-i="${i}">${ic('zap')}${t('nw_wake')}</button>
+      <button class="btn ghost sm icon" data-act="nwdel" data-i="${i}" title="${t('remove')}">${ic('trash')}</button></div>`;
+  }).join('') : `<div class="nw-empty">${t('nw_none')}</div>`;
+  const found = NW.found;
+  const foundHtml = NW.scanning ? `<div class="nw-empty"><span class="skel" style="width:180px"></span> ${t('nw_scanning')}</div>`
+    : found ? (found.length ? `<div class="nw-table">${found.map((d, i) => `<div class="nw-row"><code class="ip">${esc(d.IP)}</code><span class="nm">${esc(d.Name || '-')}</span><code>${esc(d.MAC)}</code>
+        <button class="btn sm" data-act="nwfwake" data-i="${i}">${ic('zap')}${t('nw_wake')}</button>
+        <button class="btn ghost sm" data-act="nwfsave" data-i="${i}">${ic('down')}${t('nw_save')}</button></div>`).join('')}</div>` : `<div class="nw-empty">${t('nw_nofound')}</div>`)
+    : `<div class="nw-empty">${t('nw_scan_hint')}</div>`;
+  pg.innerHTML = `<div class="head"><div><h1>${t('nw_title')}</h1><p>${t('nw_sub')}</p></div>
+      <div class="actions"><button class="btn icon" data-act="nwrefresh" title="${t('rescan')}">${ic('refresh')}</button></div></div>
+    <div class="section-title">${t('nw_this')}</div>
+    <div class="card nw-card">${adapters}
+      <div class="nw-wol">${ic('zap')}<div class="tx"><b>${t('nw_wol_this')}</b><span>${t('nw_wol_this_d')}</span>
+        ${pc && pc.FastStartup ? `<span class="nw-warn">${t('nw_fast')}</span>` : ''}</div>
+        ${wired.length ? (wolOn ? `<span class="pill ok"><i></i>${t('nw_wol_on')}</span>` : admin ? `<button class="btn primary sm" data-act="nwwolon">${t('nw_turn_on')}</button>` : `<button class="btn sm" data-act="admin">${ic('shield')}${t('nw_need_admin')}</button>`) : `<span class="pill">${t('nw_no_cable')}</span>`}</div>
+    </div>
+    <div class="section-title">${t('nw_devices')}</div>
+    <div class="card nw-card">${savedHtml}
+      <form class="nw-form" id="nwForm" autocomplete="off">
+        <input id="nwName" placeholder="${t('nw_name_ph')}" value="${esc(NW.form.name)}" spellcheck="false">
+        <input id="nwMac" placeholder="${t('nw_mac_ph')}" value="${esc(NW.form.mac)}" spellcheck="false" class="mono">
+        <input id="nwIp" placeholder="${t('nw_ip_ph')}" value="${esc(NW.form.ip)}" spellcheck="false" class="mono">
+        <button class="btn sm" type="button" data-act="nwwakeform">${ic('zap')}${t('nw_wake_now')}</button>
+        <button class="btn primary sm" type="submit">${ic('down')}${t('nw_save')}</button>
+      </form>
+    </div>
+    <div class="section-title nw-st">${t('nw_found')}<button class="btn sm" data-act="nwscan" ${NW.scanning ? 'disabled' : ''}>${ic('search')}${t('nw_scan')}</button></div>
+    <div class="card nw-card">${foundHtml}</div>`;
+}
+
 function renderRepair() {
   const admin = S.sys && S.sys.Admin;
   $('#p-repair').innerHTML = `<div class="head"><div><h1>${t('rp_title')}</h1><p>${t('rp_sub')}</p></div></div>
@@ -1344,12 +1463,26 @@ document.addEventListener('click', async e => {
   switch (a.dataset.act) {
     case 'sel': return toggleSel(id);
     case 'one': return install([id]);
+    case 'web': window.runtime.BrowserOpenURL(a.dataset.url); return toast(t('web_opened'));
+    case 'nwcopy': return copyText(a.dataset.v);
+    case 'nwwake': return wakeDev(S.set.wol[+a.dataset.i]);
+    case 'nwdel': S.set.wol.splice(+a.dataset.i, 1); save(); return renderNetwork();
+    case 'nwscan': return scanNetwork();
+    case 'nwrefresh': NW.online = {}; return loadNetwork(true);
+    case 'nwfwake': { const d = NW.found[+a.dataset.i]; return wakeDev({ name: d.Name, mac: d.MAC, ip: d.IP }); }
+    case 'nwfsave': { const d = NW.found[+a.dataset.i]; return saveDev({ name: (d.Name || '').split('.')[0], mac: d.MAC, ip: d.IP }); }
+    case 'nwwakeform': return wakeDev({ name: $('#nwName').value, mac: $('#nwMac').value, ip: $('#nwIp').value });
+    case 'nwwolon': {
+      try { const tw = await API().SetTweak('wol', true); const i = S.tweaks.findIndex(x => x.ID === 'wol'); if (i >= 0) S.tweaks[i] = tw; toast(t('nw_wol_done'), 'ok'); }
+      catch (e) { toast(t('error', e), 'bad'); }
+      return loadNetwork(true);
+    }
     case 'updAll': {
       const ids = S.apps.filter(x => x.Available).map(x => x.ID);
       if (S.page !== 'apps') goPage('apps');
       return install(ids);
     }
-    case 'installSel': return install([...S.sel].filter(i => { const x = S.apps.find(y => y.ID === i); return x && (!x.Installed || x.Available); }));
+    case 'installSel': return install([...S.sel].filter(i => { const x = S.apps.find(y => y.ID === i); return x && !x.Web && (!x.Installed || x.Available); }));
     case 'clearSel': S.sel.clear(); return render();
     case 'bsel': {
       const p = a.dataset.pat;
@@ -1479,6 +1612,10 @@ document.addEventListener('change', e => {
     return API().SetContextItem(el.dataset.ctx, el.checked).then(loadCtx).catch(e => { toast(t('error', e), 'bad'); loadCtx(); });
   }
   if (el.dataset.set) { S.set[el.dataset.set] = el.checked; save(); applySettings(); }
+});
+
+document.addEventListener('submit', e => {
+  if (e.target.id === 'nwForm') { e.preventDefault(); saveDev({ name: $('#nwName').value, mac: $('#nwMac').value, ip: $('#nwIp').value }); }
 });
 
 document.addEventListener('keydown', e => {

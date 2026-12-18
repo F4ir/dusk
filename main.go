@@ -179,6 +179,16 @@ func check() {
 			}
 		}
 	}
+	if hasArg("--net") {
+		pc, err := a.ThisPC()
+		fmt.Printf("--- deze pc (fout %v)\n%+v\n", err, pc)
+		fmt.Println("  wol-tweak aan:", tweakState(Tweak{Fn: "wol"}))
+		d, err := a.NetDevices()
+		fmt.Printf("--- netwerk (fout %v)\n", err)
+		for _, x := range d {
+			fmt.Printf("  %-15s %-17s %s\n", x.IP, x.MAC, x.Name)
+		}
+	}
 	if hasArg("--startup") {
 		for _, x := range a.Startup() {
 			fmt.Printf("  [%v] verborgen=%-5v %-28s %-30s %-20s %s\n", x.Enabled, x.Essential, x.Name, x.Desc, x.Maker, x.Source)

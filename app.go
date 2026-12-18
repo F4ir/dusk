@@ -13,7 +13,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-const version = "1.9.1"
+const version = "1.10"
 
 // App: alles wat de knoppen in het venster kunnen aanroepen.
 type App struct {
@@ -37,6 +37,7 @@ type AppInfo struct {
 	Version, Available                         string
 	Pop                                        int // 1 = populairst, 0 = niet in de top
 	Note                                       string
+	Web                                        string // niet in winget: downloadpagina
 }
 
 type TweakInfo struct {
@@ -108,7 +109,7 @@ func (a *App) appInfos(st map[string]AppState) []AppInfo {
 	out := make([]AppInfo, 0, len(catalog))
 	for _, c := range catalog {
 		s := st[c.ID]
-		out = append(out, AppInfo{c.ID, c.Name, c.Cat, c.Icon, c.Color, c.DescEN, c.DescNL, s.Installed, s.Version, s.Available, popRank(c.ID), s.Note})
+		out = append(out, AppInfo{c.ID, c.Name, c.Cat, c.Icon, c.Color, c.DescEN, c.DescNL, s.Installed, s.Version, s.Available, popRank(c.ID), s.Note, webApps[c.ID]})
 	}
 	return out
 }
@@ -152,7 +153,12 @@ func (a *App) release() {
 	a.mu.Unlock()
 }
 
-// InstallApps installeert of updatet apps één voor één, met voortgang.
+// parallelInstalls: zoveel winget-processen tegelijk. Downloaden gaat dan tegelijk;
+// winget zet het echte installeren zelf netjes achter elkaar (installatieslot van Windows).
+const parallelInstalls = 3
+
+// InstallApps installeert of updatet apps, tot 3 tegelijk, met voortgang.
+// Wat mislukt wordt aan het eind nog één keer los geprobeerd.
 // Geeft "busy" terug als er al iets loopt.
 func (a *App) InstallApps(ids []string) string {
 	if !a.claim() {
@@ -164,7 +170,7 @@ func (a *App) InstallApps(ids []string) string {
 	var list []CatApp
 	for _, id := range ids {
 		for _, c := range catalog {
-			if c.ID == id {
+			if c.ID == id && webApps[c.ID] == "" {
 				list = append(list, c)
 			}
 		}
@@ -174,22 +180,54 @@ func (a *App) InstallApps(ids []string) string {
 	}
 	go func() {
 		defer a.release()
+		var mu sync.Mutex
 		ok, fail := 0, 0
-		for _, c := range list {
-			code, err := a.installOne(c, st[c.ID])
+		var retry []CatApp
+		done := func(c CatApp, code int, err error, last bool) bool {
+			mu.Lock()
+			defer mu.Unlock()
 			if err == nil && wingetOK(code) {
 				ok++
-				a.log("  ✓ " + a.tr("done"))
+				a.log("  ✓ " + c.Name + ": " + a.tr("done"))
 				a.emit("app", Progress{c.ID, "klaar", 100, "done", ""})
-				continue
+				return true
 			}
-			fail++
 			detail := hex(code)
 			if err != nil {
 				detail = err.Error()
 			}
-			a.log("  ✗ " + a.tr("failed") + " (" + detail + ")")
+			if !last && err != errCancelled {
+				retry = append(retry, c) // straks nog een keer, los
+				a.emit("app", Progress{c.ID, "wacht", -1, "queued", ""})
+				return false
+			}
+			fail++
+			a.log("  ✗ " + c.Name + ": " + a.tr("failed") + " (" + detail + ")")
 			a.emit("app", Progress{c.ID, "fout", -1, "failed", detail})
+			return false
+		}
+		workers := min(parallelInstalls, len(list))
+		jobs := make(chan CatApp)
+		var wg sync.WaitGroup
+		for w := 0; w < workers; w++ {
+			wg.Add(1)
+			go func(w int) {
+				defer wg.Done()
+				time.Sleep(time.Duration(w) * 2 * time.Second) // niet tegelijk de bron van winget bijwerken
+				for c := range jobs {
+					code, err := a.installOne(c, st[c.ID], workers > 1)
+					done(c, code, err, false)
+				}
+			}(w)
+		}
+		for _, c := range list {
+			jobs <- c
+		}
+		close(jobs)
+		wg.Wait()
+		for _, c := range retry {
+			code, err := a.installOne(c, st[c.ID], false)
+			done(c, code, err, true)
 		}
 		if ok > 0 {
 			for _, n := range fixPinnedIcons() {
@@ -206,7 +244,7 @@ func (a *App) InstallApps(ids []string) string {
 
 // installOne draait winget voor één app. Lukt het niet omdat het
 // installatieprogramma admin wil (0x8A150006), dan nog een keer als admin.
-func (a *App) installOne(c CatApp, s AppState) (int, error) {
+func (a *App) installOne(c CatApp, s AppState, tagged bool) (int, error) {
 	what := a.tr("install")
 	if s.Installed {
 		what = a.tr("update")
@@ -224,7 +262,11 @@ func (a *App) installOne(c CatApp, s AppState) (int, error) {
 			}
 			return
 		}
-		a.log("  " + l)
+		if tagged { // meerdere tegelijk: zeg bij elke regel om welke app het gaat
+			a.log("  " + c.Name + ": " + l)
+		} else {
+			a.log("  " + l)
+		}
 		low := strings.ToLower(l)
 		if strings.Contains(low, "install") && !strings.Contains(low, "installer hash") && !strings.Contains(low, "found") {
 			downloaded = true

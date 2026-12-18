@@ -2,6 +2,10 @@ package main
 
 // Uitgebreide uitleg per tweak (de "i"-knop): wat doet het precies, waarom, en waar let je op.
 var tweakInfo = map[string][2]string{ // en, nl
+	"wol": {
+		"Your network card can switch the PC on when it receives a special 'magic packet' from another device on your network. This turns that on for every wired network card (Wake on Magic Packet, also from full shutdown where the driver supports it) and allows the card to wake the PC. You can then wake this PC from Dusk on another PC, from your router or with a phone app. Your motherboard must allow it too: look for 'Wake on LAN', 'Power On By PCI-E' or 'ErP' (ErP must be off) in the BIOS.",
+		"Je netwerkkaart kan de pc aanzetten als hij een speciaal 'magisch pakket' krijgt van een ander apparaat op je netwerk. Dit zet dat aan voor elke netwerkkaart met kabel (Wake on Magic Packet, ook vanuit helemaal uit als de driver dat kan) en laat de kaart de pc wekken. Daarna kun je deze pc wekken vanuit Dusk op een andere pc, vanaf je router of met een app op je telefoon. Je moederbord moet het ook toestaan: zoek in de BIOS naar 'Wake on LAN', 'Power On By PCI-E' of 'ErP' (ErP moet uit).",
+	},
 	"dark": {
 		"Switches Windows and every app that follows the system theme to dark colors. Easier on your eyes in the evening and on OLED screens it uses a bit less power. Apps with their own theme setting are not changed.",
 		"Zet Windows en alle apps die het systeemthema volgen op donkere kleuren. Fijner voor je ogen in de avond, en op OLED-schermen kost het iets minder stroom. Apps met een eigen thema-instelling veranderen niet.",

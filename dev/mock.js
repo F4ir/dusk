@@ -41,6 +41,10 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   window.runtime = { EventsOn:(n,f)=>(L[n]=L[n]||[]).push(f), WindowMinimise(){}, WindowToggleMaximise(){}, Quit(){}, BrowserOpenURL(u){ window.LASTURL=u; } };
   window.go = { main: { App: {
+    ThisPC: async () => ({ FastStartup: true, Adapters: [{ Name: 'Ethernet', Desc: 'Realtek Gaming 2.5GbE Family Controller', MAC: 'D8-BB-C1-12-34-56', IP: '192.168.1.20', Wired: true, WoL: 'Disabled', Armed: false }] }),
+    NetDevices: async () => { await new Promise(r => setTimeout(r, 400)); return [{ IP: '192.168.1.1', MAC: '74-83-C2-11-22-33', Name: 'router.lan' }, { IP: '192.168.1.15', MAC: 'B4-2E-99-AA-BB-CC', Name: 'desktop-laptop.lan' }, { IP: '192.168.1.30', MAC: '00-11-32-7D-7A-FF', Name: '' }]; },
+    PingAll: async ips => Object.fromEntries(ips.map((ip, i) => [ip, i % 2 === 0])),
+    Wake: async () => {}, FormatMAC: async m => { const c = m.replace(/[^0-9a-f]/gi, ''); return c.length === 12 ? c.toUpperCase().match(/../g).join('-') : ''; },
     SetLang: async () => {}, NoIntro: async () => !!window.MOCK_NOINTRO, SelfTest: async () => false,
     System: async () => ({ Windows:'Windows 11 Pro 25H2', Build:'26200', CPU:'AMD Ryzen 5 7600 6-Core Processor            ', PC:'DESKTOP-7Q2M4K', User:'Alex', Version:'1.9', RAM:16, Admin:false, Winget:true }),
     ScanApps: async () => { await sleep(window.MOCK_FAST ? 0 : 1500); return JSON.parse(JSON.stringify(apps)); },

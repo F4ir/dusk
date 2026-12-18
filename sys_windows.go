@@ -211,6 +211,8 @@ func ultimateScheme() string {
 
 func specialState(t Tweak) bool {
 	switch t.Fn {
+	case "wol":
+		return wolState()
 	case "power":
 		out, _ := runOut([]string{"powercfg", "/getactivescheme"})
 		m := reScheme.FindStringSubmatch(out)
@@ -229,6 +231,8 @@ func specialState(t Tweak) bool {
 
 func specialSet(t Tweak, on bool) error {
 	switch t.Fn {
+	case "wol":
+		return wolSet(on)
 	case "power":
 		if !on {
 			_, err := runOut([]string{"powercfg", "/setactive", balancedGUID})

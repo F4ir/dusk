@@ -6,6 +6,12 @@ type CatApp struct {
 	Name, ID, Cat, Icon, Color, DescEN, DescNL string
 }
 
+// webApps staan niet in winget: de knop opent de officiële downloadpagina.
+// FileZilla: de lijst met alle versies, daar staat ook de installer zonder meegeleverde extra's.
+var webApps = map[string]string{
+	"web:FileZilla": "https://filezilla-project.org/download.php?show_all=1",
+}
+
 var catalog = []CatApp{
 	// browsers
 	{"Google Chrome", "Google.Chrome", "browser", "googlechrome", "#4285F4", "Google's web browser.", "De browser van Google."},
@@ -129,6 +135,8 @@ var catalog = []CatApp{
 	// netwerk
 	{"Advanced IP Scanner", "Famatech.AdvancedIPScanner", "network", "", "#1F8FD6", "See every device on your network.", "Zie elk apparaat in je netwerk."},
 	{"WinSCP", "WinSCP.WinSCP", "network", "", "#2C6EB5", "FTP and SFTP file transfers.", "Bestanden via FTP en SFTP."},
+	{"UniFi Identity Endpoint", "Ubiquiti.IdentityDesktop.Endpoint", "network", "ubiquiti", "#006FFF", "Ubiquiti's app for one-click WiFi and VPN on your UniFi network.", "De app van Ubiquiti voor WiFi en VPN met één klik op je UniFi-netwerk."},
+	{"FileZilla", "web:FileZilla", "network", "filezilla", "#BF0000", "FTP and SFTP app. Not in winget, so this opens the official download page.", "FTP- en SFTP-programma. Staat niet in winget, dus dit opent de officiële downloadpagina."},
 	{"PuTTY", "PuTTY.PuTTY", "network", "", "#3A5A9B", "SSH to your servers.", "SSH naar je servers."},
 	{"Wireshark", "WiresharkFoundation.Wireshark", "network", "wireshark", "#1679A7", "See all network traffic.", "Zie al het netwerkverkeer."},
 	{"Tailscale", "Tailscale.Tailscale", "network", "tailscale", "#3A3A3A", "Your own private network, anywhere.", "Je eigen privénetwerk, overal."},
@@ -367,6 +375,7 @@ var tweaks = []Tweak{
 	{ID: "nogallery", Group: "explorer", NameEN: "Hide Gallery", DescEN: "Removes Gallery from the Explorer side bar.", NameNL: "Galerij verbergen", DescNL: "Haalt Galerij uit de zijbalk van Verkenner.", Explorer: true, Vals: []RegVal{
 		{"HKCU", `Software\Classes\CLSID\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}`, "System.IsPinnedToNameSpaceTree", "dword", 0, nil},
 	}},
+	{ID: "wol", Group: "system", NameEN: "Wake-on-LAN", DescEN: "Lets you turn this PC on over the network, from another PC or your phone.", NameNL: "Wake-on-LAN", DescNL: "Zet deze pc aan via het netwerk, vanaf een andere pc of je telefoon.", NoteEN: "Only works over a network cable. Wake on LAN must also be on in the BIOS. Works best with Fast Startup off.", NoteNL: "Werkt alleen via een netwerkkabel. Wake on LAN moet ook aan staan in de BIOS. Werkt het best met Snel opstarten uit.", Admin: true, Fn: "wol"},
 	{ID: "numlock", Group: "system", NameEN: "Num Lock on at start", DescEN: "The number pad works right away after signing in.", NameNL: "Num Lock aan bij opstarten", DescNL: "Het numerieke toetsenblok werkt meteen na het inloggen.", NoteEN: relogEN, NoteNL: relogNL, Vals: []RegVal{
 		{"HKCU", `Control Panel\Keyboard`, "InitialKeyboardIndicators", "sz", "2", "0"},
 	}},

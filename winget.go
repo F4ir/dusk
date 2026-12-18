@@ -85,6 +85,7 @@ func isSource(s string) bool {
 
 // Namen zoals ze in "Programma's" staan, als die anders zijn dan App.Name.
 var arpNames = map[string][]string{
+	"Ubiquiti.IdentityDesktop.Endpoint":    {"Identity Desktop", "UniFi Identity Endpoint", "UniFi Identity"},
 	"Mozilla.Firefox":                      {"Mozilla Firefox"},
 	"EpicGames.EpicGamesLauncher":          {"Epic Games Launcher"},
 	"Microsoft.VisualStudioCode":           {"Microsoft Visual Studio Code"},

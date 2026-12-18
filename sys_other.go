@@ -64,3 +64,19 @@ type CtxItem struct {
 func (a *App) ContextMenu() []CtxItem                  { return nil }
 func (a *App) SetContextItem(id string, on bool) error { return nil }
 func windowsIsDutch() bool                             { return false }
+
+type NetDevice struct{ IP, MAC, Name string }
+type NetAdapter struct {
+	Name, Desc, MAC, IP string
+	Wired               bool
+	WoL                 string
+	Armed               bool
+}
+type PCNet struct {
+	Adapters    []NetAdapter
+	FastStartup bool
+}
+
+func (a *App) NetDevices() ([]NetDevice, error)     { return nil, nil }
+func (a *App) PingAll(ips []string) map[string]bool { return nil }
+func (a *App) ThisPC() (PCNet, error)               { return PCNet{}, nil }
