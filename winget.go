@@ -346,7 +346,7 @@ func installArgs(a CatApp, st AppState) []string {
 	return append(args, wingetFlags...)
 }
 
-var reStoreID = regexp.MustCompile(`^[0-9X][0-9A-Z]{11}$`)
+var reStoreID = regexp.MustCompile(`^([0-9X][0-9A-Z]{11}|XP[0-9A-Z]{12})$`)
 
 // wingetOK: exitcodes die eigenlijk goed zijn (al nieuwste versie, al geïnstalleerd).
 func wingetOK(code int) bool {
