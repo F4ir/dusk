@@ -13,7 +13,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-const version = "1.11"
+const version = "1.12"
 
 // App: alles wat de knoppen in het venster kunnen aanroepen.
 type App struct {

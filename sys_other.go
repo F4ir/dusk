@@ -80,3 +80,8 @@ type PCNet struct {
 func (a *App) NetDevices() ([]NetDevice, error)     { return nil, nil }
 func (a *App) PingAll(ips []string) map[string]bool { return nil }
 func (a *App) ThisPC() (PCNet, error)               { return PCNet{}, nil }
+
+func currentWallpaper() string              { return "" }
+func setWallpaper(path string) error        { return nil }
+func exportWiFi() (map[string][]byte, bool) { return nil, false }
+func importWiFi(file string) error          { return nil }

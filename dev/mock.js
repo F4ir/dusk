@@ -41,6 +41,9 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   window.runtime = { EventsOn:(n,f)=>(L[n]=L[n]||[]).push(f), WindowMinimise(){}, WindowToggleMaximise(){}, Quit(){}, BrowserOpenURL(u){ window.LASTURL=u; } };
   window.go = { main: { App: {
+    ExportProfile: async (st, wifi) => 'C:\\Users\\Alex\\Desktop\\Dusk-verhuisdoos.dusk',
+    ImportProfile: async () => ({ app: 'Dusk', created: '2026-12-19', apps: ['Mozilla.Firefox', 'Brave.Brave'], tweaks: ['hidden'], settings: { bg: 'regen', wol: [{ name: 'NAS', mac: '00-11-32-7D-7A-FF', ip: '192.168.1.30' }] }, wallpaper: 'wallpaper.jpg', wifi: ['Thuis', 'Thuis-5G'], wifiKeys: true }),
+    ApplyExtras: async (w, f) => ({ wallpaper: w, wifi: f ? 2 : 0 }),
     ThisPC: async () => ({ FastStartup: true, Adapters: [{ Name: 'Ethernet', Desc: 'Realtek Gaming 2.5GbE Family Controller', MAC: 'D8-BB-C1-12-34-56', IP: '192.168.1.20', Wired: true, WoL: 'Disabled', Armed: false }] }),
     NetDevices: async () => { await new Promise(r => setTimeout(r, 400)); return [{ IP: '192.168.1.1', MAC: '74-83-C2-11-22-33', Name: 'router.lan' }, { IP: '192.168.1.15', MAC: 'B4-2E-99-AA-BB-CC', Name: 'desktop-laptop.lan' }, { IP: '192.168.1.30', MAC: '00-11-32-7D-7A-FF', Name: '' }]; },
     PingAll: async ips => Object.fromEntries(ips.map((ip, i) => [ip, i % 2 === 0])),
@@ -111,8 +114,6 @@
     SetPrivacy: async () => {},
     ContextMenu: async () => [{ID:'verb|a',Name:'Open Git Bash here',App:'Git for Windows',Kind:'verb',Where:'folders,background',Enabled:true},{ID:'ext|z',Name:'WinRAR',App:'Alexander Roshal',Kind:'ext',Where:'files,folders',Enabled:true},{ID:'ext|y',Name:'AMD Software',App:'Advanced Micro Devices, Inc.',Kind:'ext',Where:'desktop',Enabled:true},{ID:'verb|b',Name:'Open Git GUI here',App:'Git for Windows',Kind:'verb',Where:'background',Enabled:false},{ID:'ext|c',Name:'Rightmenu class',App:'',Kind:'ext',Where:'files',Enabled:true}],
     SetContextItem: async () => {},
-    ExportProfile: async () => 'C:\\Users\\Alex\\Documents\\Dusk-2026-11-24.dusk',
-    ImportProfile: async () => ({app:'Dusk',version:'1.8',created:'2026-11-24',apps:['Mozilla.Firefox','Discord.Discord','EpicGames.EpicGamesLauncher'],tweaks:['transp','hags','seconds']}),
     CheckUpdate: async () => ({version:'1.9',url:'https://x',sha256:'a'.repeat(64),notesEN:'Faster app scan and new repair tools.',notesNL:'Sneller apps scannen en nieuwe reparatie-tools.',newer:true}),
     ApplyUpdate: async () => { for (let p=0;p<=100;p+=25){ emit('selfupdate',p); await sleep(100);} return ''; }, JustUpdated: async () => false,
     Programs: async () => { await sleep(500); return [

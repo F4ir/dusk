@@ -1,6 +1,8 @@
 package main
 
 import (
+	"archive/zip"
+	"bytes"
 	"embed"
 	"fmt"
 	"io/fs"
@@ -48,6 +50,30 @@ func main() {
 		time.Sleep(time.Second)
 		for a.busy {
 			time.Sleep(300 * time.Millisecond)
+		}
+		return
+	}
+	if len(os.Args) == 3 && os.Args[1] == "--test-verhuis" { // verhuisdoos maken zonder venster (zonder wifi)
+		a := &App{}
+		st, _ := scanApps()
+		p := Profile{App: "Dusk", Version: version, Created: time.Now().Format("2006-01-02")}
+		for _, c := range catalog {
+			if st[c.ID].Installed && c.Cat != "oem" && webApps[c.ID] == "" {
+				p.Apps = append(p.Apps, c.ID)
+			}
+		}
+		for _, t := range tweaks {
+			if tweakState(t) {
+				p.Tweaks = append(p.Tweaks, t.ID)
+			}
+		}
+		_ = a
+		data, err := packProfile(p, false)
+		fmt.Println("fout:", err, "grootte:", len(data), "apps:", len(p.Apps), "tweaks:", len(p.Tweaks))
+		os.WriteFile(os.Args[2], data, 0o600)
+		zr, _ := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+		for _, f := range zr.File {
+			fmt.Printf("  %-20s %d bytes\n", f.Name, f.UncompressedSize64)
 		}
 		return
 	}

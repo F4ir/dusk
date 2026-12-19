@@ -1223,7 +1223,12 @@ function ctxBox(bare) {
 
 // ---------- nieuwe pc / back-up ----------
 async function exportProfile() {
-  try { const p = await API().ExportProfile(); if (p) toast(t('pf_saved', p), 'ok'); } catch (e) { toast(t('error', e), 'bad'); }
+  const ok = await confirmBox({ title: t('pf_export'), ok: t('pf_save_btn'),
+    text: `${t('pf_export_txt')}<label class="pf-opt"><input type="checkbox" id="pfWifi"> <span><b>${t('pf_wifi_opt')}</b><br><small>${t('pf_wifi_warn')}</small></span></label>` });
+  if (!ok) return;
+  const wifi = !!($('#pfWifi') && $('#pfWifi').checked);
+  const { bg, intro, calm, lang, ignored, wol } = S.set;
+  try { const p = await API().ExportProfile(JSON.stringify({ bg, intro, calm, lang, ignored, wol }), wifi); if (p) toast(t('pf_saved', p), 'ok'); } catch (e) { toast(t('error', e), 'bad'); }
 }
 
 async function importProfile() {
@@ -1234,15 +1239,36 @@ async function importProfile() {
   const apps = (p.apps || []).map(id => S.apps.find(a => a.ID === id)).filter(a => a && !a.Installed);
   const tw = (p.tweaks || []).map(id => S.tweaks.find(x => x.ID === id)).filter(x => x && !x.On);
   const skip = tw.filter(x => x.Admin && !admin), doTw = tw.filter(x => !x.Admin || admin);
-  if (!apps.length && !doTw.length) return toast(t('pf_nothing'), 'ok');
+  const wifi = p.wifi || [];
+  const extras = [
+    p.settings ? `<label class="pf-opt"><input type="checkbox" id="pfSet" checked> <span>${t('pf_settings_opt')}</span></label>` : '',
+    p.wallpaper ? `<label class="pf-opt"><input type="checkbox" id="pfWall" checked> <span>${t('pf_wall_opt')}</span></label>` : '',
+    wifi.length ? `<label class="pf-opt"><input type="checkbox" id="pfWifiIn" checked> <span>${t('pf_wifi_in', wifi.length)}${p.wifiKeys ? '' : `<br><small>${t('pf_wifi_nokeys')}</small>`}</span></label>` : '',
+  ].join('');
+  if (!apps.length && !doTw.length && !extras) return toast(t('pf_nothing'), 'ok');
   const list = `<div class="un-apps">${apps.map(a => `<span class="pill pink">${esc(a.Name)}</span>`).join('')}</div>
     ${doTw.length ? `<div class="un-apps">${doTw.map(x => `<span class="pill">${esc(L(x, 'Name'))}</span>`).join('')}</div>` : ''}`;
   const ok = await confirmBox({ title: t('pf_preview'), ok: t('pf_apply'),
-    text: `${t('pf_from', p.created)}<br><br><b>${t('pf_apps', apps.length)}</b> · <b>${t('pf_tweaks', doTw.length)}</b>${list}${skip.length ? `<br>${t('pf_admin_skip', skip.length)}` : ''}` });
-  if (!ok) return;
+    text: `${t('pf_from', p.created)}<br><br><b>${t('pf_apps', apps.length)}</b> · <b>${t('pf_tweaks', doTw.length)}</b>${list}${skip.length ? `<br>${t('pf_admin_skip', skip.length)}` : ''}${extras ? `<div class="pf-extras">${extras}</div>` : ''}` });
+  const chk = id => !!($(id) && $(id).checked);
+  const wantSet = chk('#pfSet'), wantWall = chk('#pfWall'), wantWifi = chk('#pfWifiIn');
+  if (!ok) { if (p.wallpaper || wifi.length) API().ApplyExtras(false, false); return; }   // geïmporteerde bestanden opruimen
+  if (wantSet && p.settings) {
+    const st = p.settings, wol = S.set.wol || [];
+    for (const d of st.wol || []) if (d && d.mac && !wol.some(x => x.mac === d.mac)) wol.push(d);
+    Object.assign(S.set, { bg: st.bg ?? S.set.bg, intro: st.intro ?? S.set.intro, calm: st.calm ?? S.set.calm, ignored: [...new Set([...(S.set.ignored || []), ...(st.ignored || [])])], wol });
+    if (st.lang && st.lang !== LANG) { S.set.lang = st.lang; LANG = st.lang; try { API().SetLang(LANG); } catch { } applyStatic(); }
+    save(); applySettings();
+  }
+  if (p.wallpaper || wifi.length) {
+    const r = await API().ApplyExtras(wantWall, wantWifi).catch(() => ({}));
+    if (wantWall) toast(r.wallpaper ? t('pf_wall_done') : t('pf_wall_fail'), r.wallpaper ? 'ok' : 'bad');
+    if (wantWifi) toast(t('pf_wifi_done', r.wifi || 0, wifi.length), (r.wifi || 0) ? 'ok' : 'bad');
+  }
   for (const x of doTw) { try { const n = await API().SetTweak(x.ID, true); S.tweaks[S.tweaks.findIndex(y => y.ID === x.ID)] = n; } catch { } }
   if (doTw.length) toast(t('pf_tweaks', doTw.length) + ' ✓', 'ok');
   if (apps.length) { goPage('apps'); install(apps.map(a => a.ID)); }
+  else render();
 }
 
 // ---------- Dusk zelf bijwerken ----------

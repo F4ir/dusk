@@ -770,3 +770,9 @@ main, #shell { overflow: clip; }
 .nw-row:hover { background: rgba(255, 255, 255, .03); }
 .nw-row .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 1150px) { .nw-form { grid-template-columns: 1fr 1fr 1fr; } }
+
+/* verhuisdoos */
+.pf-opt { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border-radius: 11px; background: rgba(255, 255, 255, .04); border: 1px solid var(--line); cursor: pointer; color: var(--text); }
+.pf-opt input { margin-top: 3px; accent-color: #c04cf0; width: 16px; height: 16px; flex: none; }
+.pf-opt small { color: var(--muted); }
+.pf-extras { margin-top: 6px; }
